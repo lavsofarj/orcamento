@@ -140,6 +140,13 @@
           <span>Catálogo</span>
         </button>
       </li>
+
+      <li class="nav-item">
+        <button class="nav-link" id="pills-relatorio-tab" data-bs-toggle="pill" data-bs-target="#pills-relatorio">
+          <i class="bi bi-clipboard-data"></i>
+          <span>Relatórios</span>
+        </button>
+      </li>
     </ul>
     <div class="card shadow-sm border-0 rounded-4 mb-4">
       <!-- <div class="card-header">
@@ -389,6 +396,84 @@
             </div>
           </div>
 
+          <!-- Relatórios -->
+          <div class="tab-pane fade" id="pills-relatorio" role="tabpanel" aria-labelledby="pills-relatorio-tab" tabindex="5">
+            <div class="row g-3 align-items-end mb-4">
+              <div class="col-md-4">
+                <label for="relatorioMes" class="form-label">Mês de referência</label>
+                <input type="month" id="relatorioMes" class="form-control">
+              </div>
+              <div class="col-md-4">
+                <label for="relatorioEmpresa" class="form-label">Empresa</label>
+                <select id="relatorioEmpresa" class="form-select">
+                  <option value="">Todas as empresas</option>
+                  <option value="__vazio__">Sem empresa</option>
+                  <option value="LS">LS</option>
+                  <option value="DS">DS</option>
+                </select>
+              </div>
+              <div class="col-md-4 d-grid">
+                <button type="button" class="btn btn-primary" onclick="carregarRelatorio()">
+                  <i class="bi bi-search me-1"></i> Consultar
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <div class="card border-0 bg-primary-subtle h-100">
+                  <div class="card-body">
+                    <div class="text-primary small fw-semibold">Serviços realizados</div>
+                    <div class="fs-3 fw-bold" id="relatorioQuantidade">0</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card border-0 bg-success-subtle h-100">
+                  <div class="card-body">
+                    <div class="text-success small fw-semibold">Clientes atendidos</div>
+                    <div class="fs-3 fw-bold" id="relatorioClientes">0</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card border-0 bg-info-subtle h-100">
+                  <div class="card-body">
+                    <div class="text-info small fw-semibold">Faturamento</div>
+                    <div class="fs-3 fw-bold" id="relatorioFaturamento">R$ 0,00</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Data</th>
+                    <th>Nome</th>
+                    <th>Serviço</th>
+                    <th class="text-end">Valor</th>
+                    <th>Endereço</th>
+                    <th>Maps</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyRelatorio">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Selecione o mês e consulte o relatório.</td>
+                  </tr>
+                </tbody>
+                <tfoot class="table-light">
+                  <tr>
+                    <th colspan="3" class="text-end">Total</th>
+                    <th class="text-end" id="relatorioTotalTabela">R$ 0,00</th>
+                    <th colspan="2"></th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
@@ -520,6 +605,12 @@
   window.addEventListener('DOMContentLoaded', async function () {
     document.getElementById('formLogin').addEventListener('submit', entrarNoSistema);
 
+    const hoje = new Date();
+    document.getElementById('relatorioMes').value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+
+    document.getElementById('relatorioMes').addEventListener('change', carregarRelatorio);
+    document.getElementById('relatorioEmpresa').addEventListener('change', carregarRelatorio);
+
     const { data: { session }, error } = await supabaseClient.auth.getSession();
 
     if (error) {
@@ -577,6 +668,7 @@
       await carregarCatalogo();
       await carregarEstoque();
       await carregarAgenda();
+      await carregarRelatorio();
       atualizarTabelaOrcamento();
     } finally {
       inicializacaoEmAndamento = false;
@@ -1687,6 +1779,154 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
     await carregarAgenda();
 }
+
+
+  function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[caractere]);
+  }
+
+  function obterOrcamentoRelatorio(orcamento) {
+    if (!orcamento) {
+      return {};
+    }
+
+    if (typeof orcamento === 'string') {
+      try {
+        return JSON.parse(orcamento);
+      } catch (error) {
+        console.error('Erro ao interpretar orçamento do relatório:', error);
+        return {};
+      }
+    }
+
+    return orcamento;
+  }
+
+  async function carregarRelatorio() {
+    const mes = document.getElementById('relatorioMes').value;
+    const empresa = document.getElementById('relatorioEmpresa').value;
+    const tbody = document.getElementById('tbodyRelatorio');
+
+    if (!mes) {
+      return;
+    }
+
+    const [ano, mesNumero] = mes.split('-').map(Number);
+    const inicio = `${ano}-${String(mesNumero).padStart(2, '0')}-01`;
+    const proximoMes = new Date(ano, mesNumero, 1);
+    const fim = `${proximoMes.getFullYear()}-${String(proximoMes.getMonth() + 1).padStart(2, '0')}-01`;
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="text-center py-4">
+          <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+          Consultando serviços...
+        </td>
+      </tr>
+    `;
+
+    let consulta = supabaseClient
+      .from('agenda')
+      .select('*')
+      .eq('finalizado', true)
+      .eq('cancelado', false)
+      .gte('data', inicio)
+      .lt('data', fim)
+      .order('data')
+      .order('horario');
+
+    if (empresa === '__vazio__') {
+      consulta = consulta.eq('empresa', '');
+    } else if (empresa) {
+      consulta = consulta.eq('empresa', empresa);
+    }
+
+    const { data, error } = await consulta;
+
+    if (error) {
+      console.error('Erro ao carregar relatório:', error);
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-center text-danger py-4">
+            Erro ao carregar relatório: ${escaparHtml(error.message)}
+          </td>
+        </tr>
+      `;
+      document.getElementById('relatorioQuantidade').innerText = '0';
+      document.getElementById('relatorioClientes').innerText = '0';
+      document.getElementById('relatorioFaturamento').innerText = moeda(0);
+      document.getElementById('relatorioTotalTabela').innerText = moeda(0);
+      return;
+    }
+
+    const clientes = new Set();
+    let faturamento = 0;
+
+    tbody.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">
+            Nenhum serviço realizado neste mês para o filtro selecionado.
+          </td>
+        </tr>
+      `;
+    } else {
+      data.forEach(item => {
+        const dataFormatada = new Date(item.data + 'T00:00:00').toLocaleDateString('pt-BR');
+        const orcamento = obterOrcamentoRelatorio(item.orcamento);
+        const servico = orcamento.itens || '';
+        const valor = Number(orcamento.total || 0);
+
+        faturamento += valor;
+        clientes.add(item.telefone || item.nome || item.id);
+
+        let linkMaps = '-';
+
+        if (item.link_maps) {
+          try {
+            const urlMaps = new URL(item.link_maps);
+
+            if (urlMaps.protocol === 'https:') {
+              linkMaps = `
+                <a href="${escaparHtml(urlMaps.href)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-geo-alt"></i> Abrir
+                </a>
+              `;
+            }
+          } catch (error) {
+            console.warn('Link do Maps inválido no agendamento:', item.id);
+          }
+        }
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="text-nowrap">${dataFormatada}</td>
+            <td>
+              <strong>${escaparHtml(item.nome || '')}</strong>
+              <div class="small text-muted">${escaparHtml(item.telefone || '')}</div>
+            </td>
+            <td>${escaparHtml(servico).replace(/\n/g, '<br>')}</td>
+            <td class="text-end text-nowrap fw-semibold">${moeda(valor)}</td>
+            <td><small>${escaparHtml(item.endereco || '')}</small></td>
+            <td>${linkMaps}</td>
+          </tr>
+        `;
+      });
+    }
+
+    document.getElementById('relatorioQuantidade').innerText = data?.length || 0;
+    document.getElementById('relatorioClientes').innerText = clientes.size;
+    document.getElementById('relatorioFaturamento').innerText = moeda(faturamento);
+    document.getElementById('relatorioTotalTabela').innerText = moeda(faturamento);
+  }
 
 </script>
 </html>
