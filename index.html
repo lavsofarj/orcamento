@@ -458,7 +458,7 @@
                 <tfoot class="table-light">
                   <tr>
                     <th colspan="4"></th>
-                    <th class="text-end" id="relatorioTotalTabela">R$ 0,00</th>
+                    <th class="text-start" id="relatorioTotalTabela">R$ 0,00</th>
                     <th colspan="2"></th>
                   </tr>
                 </tfoot>
@@ -1905,6 +1905,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     } else {
       data.forEach(item => {
         const dataFormatada = new Date(item.data + 'T00:00:00').toLocaleDateString('pt-BR');
+        const dataHoraFormatada = item.horario ? `${dataFormatada} às ${item.horario}` : dataFormatada;
         const orcamento = obterOrcamentoRelatorio(item.orcamento);
         const servico = orcamento.itens || '';
         const valor = Number(orcamento.total || 0);
@@ -1933,7 +1934,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
         tbody.innerHTML += `
           <tr>
-            <td class="text-nowrap">${dataFormatada}</td>
+            <td class="text-nowrap">${dataHoraFormatada}</td>
             <td><span class="badge ${empresaNome === 'LS' ? 'text-bg-primary' : empresaNome === 'DS' ? 'text-bg-warning' : 'text-bg-secondary'}">${escaparHtml(empresaNome)}</span></td>
             <td>
               <strong>${escaparHtml(item.nome || '')}</strong>
