@@ -141,7 +141,7 @@
         </button>
       </li>
 
-      <li class="nav-item">
+      <li class="nav-item d-none" id="menuRelatorio">
         <button class="nav-link" id="pills-relatorio-tab" data-bs-toggle="pill" data-bs-target="#pills-relatorio">
           <i class="bi bi-clipboard-data"></i>
           <span>Relatórios</span>
@@ -406,8 +406,7 @@
               <div class="col-md-4">
                 <label for="relatorioEmpresa" class="form-label">Empresa</label>
                 <select id="relatorioEmpresa" class="form-select">
-                  <option value="">Todas as empresas</option>
-                  <option value="__vazio__">Sem empresa</option>
+                  <option value="">Todas</option>
                   <option value="LS">LS</option>
                   <option value="DS">DS</option>
                 </select>
@@ -420,15 +419,7 @@
             </div>
 
             <div class="row g-3 mb-4">
-              <div class="col-md-4">
-                <div class="card border-0 bg-primary-subtle h-100">
-                  <div class="card-body">
-                    <div class="text-primary small fw-semibold">Serviços realizados</div>
-                    <div class="fs-3 fw-bold" id="relatorioQuantidade">0</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <div class="card border-0 bg-success-subtle h-100">
                   <div class="card-body">
                     <div class="text-success small fw-semibold">Clientes atendidos</div>
@@ -436,7 +427,7 @@
                   </div>
                 </div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <div class="card border-0 bg-info-subtle h-100">
                   <div class="card-body">
                     <div class="text-info small fw-semibold">Faturamento</div>
@@ -451,6 +442,7 @@
                 <thead class="table-light">
                   <tr>
                     <th>Data</th>
+                    <th>Empresa</th>
                     <th>Nome</th>
                     <th>Serviço</th>
                     <th class="text-end">Valor</th>
@@ -460,12 +452,12 @@
                 </thead>
                 <tbody id="tbodyRelatorio">
                   <tr>
-                    <td colspan="6" class="text-center text-muted py-4">Selecione o mês e consulte o relatório.</td>
+                    <td colspan="7" class="text-center text-muted py-4">Selecione o mês e consulte o relatório.</td>
                   </tr>
                 </tbody>
                 <tfoot class="table-light">
                   <tr>
-                    <th colspan="3" class="text-end">Total</th>
+                    <th colspan="4"></th>
                     <th class="text-end" id="relatorioTotalTabela">R$ 0,00</th>
                     <th colspan="2"></th>
                   </tr>
@@ -601,6 +593,7 @@
 
   // Autenticação: a interface só é exibida após login no Supabase Auth.
   let inicializacaoEmAndamento = false;
+  let acessoRelatorio = false;
 
   window.addEventListener('DOMContentLoaded', async function () {
     document.getElementById('formLogin').addEventListener('submit', entrarNoSistema);
@@ -668,7 +661,14 @@
       await carregarCatalogo();
       await carregarEstoque();
       await carregarAgenda();
-      await carregarRelatorio();
+
+      acessoRelatorio = await verificarAcessoRelatorio();
+      document.getElementById('menuRelatorio').classList.toggle('d-none', !acessoRelatorio);
+
+      if (acessoRelatorio) {
+        await carregarRelatorio();
+      }
+
       atualizarTabelaOrcamento();
     } finally {
       inicializacaoEmAndamento = false;
@@ -1808,7 +1808,34 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     return orcamento;
   }
 
+  async function verificarAcessoRelatorio() {
+    const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+    if (error || !user) {
+      return false;
+    }
+
+    const metadados = user.user_metadata || {};
+    const identificadores = [
+      user.email ? user.email.split('@')[0] : '',
+      metadados.username || '',
+      metadados.user_name || '',
+      metadados.name || '',
+      metadados.full_name || ''
+    ];
+
+    return identificadores.some(identificador => {
+      const usuario = String(identificador).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      return /^(weslley|camilla)(?:$|[._ -])/.test(usuario);
+    });
+  }
+
   async function carregarRelatorio() {
+    if (!acessoRelatorio) {
+      return;
+    }
+
     const mes = document.getElementById('relatorioMes').value;
     const empresa = document.getElementById('relatorioEmpresa').value;
     const tbody = document.getElementById('tbodyRelatorio');
@@ -1824,7 +1851,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="text-center py-4">
+        <td colspan="7" class="text-center py-4">
           <div class="spinner-border spinner-border-sm text-primary me-2"></div>
           Consultando serviços...
         </td>
@@ -1841,9 +1868,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
       .order('data')
       .order('horario');
 
-    if (empresa === '__vazio__') {
-      consulta = consulta.eq('empresa', '');
-    } else if (empresa) {
+    if (empresa) {
       consulta = consulta.eq('empresa', empresa);
     }
 
@@ -1853,12 +1878,11 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
       console.error('Erro ao carregar relatório:', error);
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" class="text-center text-danger py-4">
+          <td colspan="7" class="text-center text-danger py-4">
             Erro ao carregar relatório: ${escaparHtml(error.message)}
           </td>
         </tr>
       `;
-      document.getElementById('relatorioQuantidade').innerText = '0';
       document.getElementById('relatorioClientes').innerText = '0';
       document.getElementById('relatorioFaturamento').innerText = moeda(0);
       document.getElementById('relatorioTotalTabela').innerText = moeda(0);
@@ -1873,7 +1897,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     if (!data || data.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" class="text-center text-muted py-4">
+          <td colspan="7" class="text-center text-muted py-4">
             Nenhum serviço realizado neste mês para o filtro selecionado.
           </td>
         </tr>
@@ -1884,6 +1908,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
         const orcamento = obterOrcamentoRelatorio(item.orcamento);
         const servico = orcamento.itens || '';
         const valor = Number(orcamento.total || 0);
+        const empresaNome = item.empresa || '-';
 
         faturamento += valor;
         clientes.add(item.telefone || item.nome || item.id);
@@ -1909,6 +1934,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
         tbody.innerHTML += `
           <tr>
             <td class="text-nowrap">${dataFormatada}</td>
+            <td><span class="badge ${empresaNome === 'LS' ? 'text-bg-primary' : empresaNome === 'DS' ? 'text-bg-warning' : 'text-bg-secondary'}">${escaparHtml(empresaNome)}</span></td>
             <td>
               <strong>${escaparHtml(item.nome || '')}</strong>
               <div class="small text-muted">${escaparHtml(item.telefone || '')}</div>
@@ -1922,11 +1948,9 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
       });
     }
 
-    document.getElementById('relatorioQuantidade').innerText = data?.length || 0;
     document.getElementById('relatorioClientes').innerText = clientes.size;
     document.getElementById('relatorioFaturamento').innerText = moeda(faturamento);
     document.getElementById('relatorioTotalTabela').innerText = moeda(faturamento);
   }
-
 </script>
 </html>
