@@ -1827,7 +1827,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     return identificadores.some(identificador => {
       const usuario = String(identificador).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-      return /^(weslley|camilla)(?:$|[._ -])/.test(usuario);
+      return /^(weslley|camilla|thais)(?:$|[._ -])/.test(usuario);
     });
   }
 
