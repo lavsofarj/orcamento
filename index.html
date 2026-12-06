@@ -432,6 +432,7 @@
                   <div class="card-body">
                     <div class="text-info small fw-semibold">Faturamento</div>
                     <div class="fs-3 fw-bold" id="relatorioFaturamento">R$ 0,00</div>
+                    <div class="small text-secondary mt-1">Previsão de faturamento: <span id="relatorioPrevisao" class="fw-semibold">R$ 0,00</span></div>
                   </div>
                 </div>
               </div>
@@ -1872,7 +1873,33 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
       consulta = consulta.eq('empresa', empresa);
     }
 
-    const { data, error } = await consulta;
+    let consultaPrevisao = supabaseClient
+      .from('agenda')
+      .select('orcamento')
+      .eq('finalizado', false)
+      .eq('cancelado', false)
+      .gte('data', inicio)
+      .lt('data', fim);
+
+    if (empresa) {
+      consultaPrevisao = consultaPrevisao.eq('empresa', empresa);
+    }
+
+    const [{ data, error }, { data: agendamentos, error: erroPrevisao }] = await Promise.all([
+      consulta,
+      consultaPrevisao
+    ]);
+
+    if (erroPrevisao) {
+      console.error('Erro ao calcular previsão de faturamento:', erroPrevisao);
+    }
+
+    const previsao = (agendamentos || []).reduce((total, item) => {
+      const orcamento = obterOrcamentoRelatorio(item.orcamento);
+      return total + Number(orcamento.total || 0);
+    }, 0);
+
+    document.getElementById('relatorioPrevisao').innerText = moeda(previsao);
 
     if (error) {
       console.error('Erro ao carregar relatório:', error);
