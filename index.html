@@ -454,7 +454,7 @@
                     <th class="text-end">Valor</th>
                     <th>Endereço</th>
                     <th>Maps</th>
-                    <th>Pagamento</th>
+                    <th>Pago</th>
                     <th>Método</th>
                   </tr>
                 </thead>
@@ -2277,7 +2277,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
             <td class="text-nowrap">
               <div class="form-check">
                 <input class="form-check-input" type="checkbox" id="pagamento-${item.id}" ${item.pagamento_realizado ? 'checked' : ''}>
-                <label class="form-check-label" for="pagamento-${item.id}">${item.pagamento_realizado ? 'Pago' : 'Pendente'}</label>
+                <label class="form-check-label" for="pagamento-${item.id}">Pago</label>
               </div>
             </td>
             <td>
