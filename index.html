@@ -2244,6 +2244,8 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
         const servico = orcamento.itens || '';
         const valor = Number(orcamento.total || 0);
         const empresaNome = item.empresa || '-';
+        const isImpermeabilizacaoZerada = valor <= 0 && /impermeabiliza[çc][ãa]o/i.test(servico);
+        const isRepasse = valor <= 0 && !isImpermeabilizacaoZerada;
 
         faturamento += valor;
         clientes.add(item.telefone || item.nome || item.id);
@@ -2267,7 +2269,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
         }
 
         tbody.innerHTML += `
-          <tr class="${valor <= 0 ? '' : item.pagamento_realizado ? 'table-success' : ''}">
+          <tr class="${isImpermeabilizacaoZerada || (valor > 0 && item.pagamento_realizado) ? 'table-success' : ''}">
             <td class="text-nowrap">${dataHoraFormatada}</td>
             <td><span class="badge ${empresaNome === 'LS' ? 'text-bg-primary' : empresaNome === 'DS' ? 'text-bg-warning' : 'text-bg-secondary'}">${escaparHtml(empresaNome)}</span></td>
             <td>
@@ -2279,7 +2281,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
             <td><small>${escaparHtml(item.endereco || '')}</small></td>
             <td>${linkMaps}</td>
             <td class="text-nowrap">
-              ${valor <= 0 ? '<span class="text-muted">Repasse</span>' : `<div class="form-check">
+              ${isImpermeabilizacaoZerada ? '<span class="text-success">Pago na higienização</span>' : isRepasse ? '<span class="text-muted">Repasse</span>' : `<div class="form-check">
                 <input class="form-check-input" type="checkbox" id="pagamento-${item.id}" onchange="mostrarBotaoSalvarPagamento('${item.id}')" ${item.pagamento_realizado ? 'checked' : ''}>
                 <label class="form-check-label" for="pagamento-${item.id}">Pago</label>
               </div>`}
