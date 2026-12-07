@@ -1975,7 +1975,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     ];
 
     return identificadores.some(identificador => {
-      const usuario = String(identificador).trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      const usuario = String(identificador).trim().toLowerCase();
       return /^(weslley|camilla)(?:$|[._ -])/.test(usuario);
     });
   }
@@ -2022,7 +2022,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     if (!acessoFinanceiro) return;
     const atualizacao = {
       pago,
-      data_pagamento: pago ? new Date().toISOString().slice(0, 10) : null
+      data_pagamento: pago ? (() => { const hoje = new Date(); return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; })() : null
     };
     const { error } = await supabaseClient.from('contas_financeiras').update(atualizacao).eq('id', id);
     if (error) {
