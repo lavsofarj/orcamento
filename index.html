@@ -2283,7 +2283,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
             <td class="text-nowrap">
               ${isImpermeabilizacaoZerada ? '<span class="text-success">Pago na higienização</span>' : isRepasse ? '<span class="text-muted">Repasse</span>' : `<div class="form-check">
                 <input class="form-check-input" type="checkbox" id="pagamento-${item.id}" onchange="mostrarBotaoSalvarPagamento('${item.id}')" ${item.pagamento_realizado ? 'checked' : ''}>
-                <label class="form-check-label" for="pagamento-${item.id}">Pago</label>
+                
               </div>`}
             </td>
             <td>
