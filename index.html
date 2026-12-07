@@ -480,9 +480,12 @@
                 <h4 class="mb-1">Controle financeiro</h4>
                 <p class="text-secondary mb-0">Contas do mês, faturamento e previsão dos serviços agendados.</p>
               </div>
-              <div class="text-md-end">
-                <div class="small text-secondary">Mês de referência</div>
-                <div class="fw-semibold fs-5" id="finMesReferencia">—</div>
+              <div class="d-flex align-items-end gap-2">
+                <div>
+                  <label for="financeiroMes" class="form-label mb-1">Mês de referência</label>
+                  <input type="month" id="financeiroMes" class="form-control">
+                </div>
+                <button class="btn btn-primary" type="button" onclick="carregarFinanceiro()"><i class="bi bi-search me-1"></i>Consultar</button>
               </div>
             </div>
 
@@ -701,6 +704,9 @@
     document.getElementById('relatorioMes').value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
 
     document.getElementById('relatorioMes').addEventListener('change', carregarRelatorio);
+    const mesAnterior = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+    document.getElementById('financeiroMes').value = `${mesAnterior.getFullYear()}-${String(mesAnterior.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('financeiroMes').addEventListener('change', carregarFinanceiro);
     document.getElementById('formContaFinanceira').addEventListener('submit', salvarContaFinanceira);
     document.getElementById('relatorioEmpresa').addEventListener('change', carregarRelatorio);
 
@@ -2018,8 +2024,15 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
   }
 
   function obterPeriodoFinanceiro() {
-    const agora = new Date();
-    const referencia = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
+    const selecionado = document.getElementById('financeiroMes')?.value;
+    let referencia;
+    if (selecionado) {
+      const [anoSelecionado, mesSelecionado] = selecionado.split('-').map(Number);
+      referencia = new Date(anoSelecionado, mesSelecionado - 1, 1);
+    } else {
+      const agora = new Date();
+      referencia = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
+    }
     const ano = referencia.getFullYear();
     const mesNumero = referencia.getMonth() + 1;
     const inicio = `${ano}-${String(mesNumero).padStart(2, '0')}-01`;
