@@ -2047,7 +2047,8 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
     const { inicio, fim, rotulo } = obterPeriodoFinanceiro();
     const tbody = document.getElementById('tbodyFinanceiro');
-    document.getElementById('finMesReferencia').innerText = rotulo;
+    const elementoMesReferencia = document.getElementById('finMesReferencia');
+    if (elementoMesReferencia) elementoMesReferencia.innerText = rotulo;
 
     tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Carregando contas...</td></tr>';
 
