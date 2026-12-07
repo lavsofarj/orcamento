@@ -2239,7 +2239,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     } else {
       data.forEach(item => {
         const dataFormatada = new Date(item.data + 'T00:00:00').toLocaleDateString('pt-BR');
-        const dataHoraFormatada = item.horario ? `${dataFormatada} às ${item.horario}` : dataFormatada;
+        const dataHoraFormatada = item.horario ? `${dataFormatada} ${item.horario}` : dataFormatada;
         const orcamento = obterOrcamentoRelatorio(item.orcamento);
         const servico = orcamento.itens || '';
         const valor = Number(orcamento.total || 0);
