@@ -2023,14 +2023,16 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     const ano = referencia.getFullYear();
     const mesNumero = referencia.getMonth() + 1;
     const inicio = `${ano}-${String(mesNumero).padStart(2, '0')}-01`;
+    const proximoMes = new Date(ano, mesNumero, 1);
+    const fim = `${proximoMes.getFullYear()}-${String(proximoMes.getMonth() + 1).padStart(2, '0')}-01`;
     const rotulo = referencia.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-    return { inicio, rotulo: rotulo.charAt(0).toUpperCase() + rotulo.slice(1) };
+    return { inicio, fim, rotulo: rotulo.charAt(0).toUpperCase() + rotulo.slice(1) };
   }
 
   async function carregarFinanceiro() {
     if (!acessoFinanceiro) return;
 
-    const { inicio, rotulo } = obterPeriodoFinanceiro();
+    const { inicio, fim, rotulo } = obterPeriodoFinanceiro();
     const tbody = document.getElementById('tbodyFinanceiro');
     document.getElementById('finMesReferencia').innerText = rotulo;
 
