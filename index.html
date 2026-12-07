@@ -2112,6 +2112,10 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     }).join('');
   }
 
+  function mostrarBotaoSalvarPagamento(id) {
+    document.getElementById('botaoSalvarPagamento-' + id)?.classList.remove('d-none');
+  }
+
   async function salvarPagamento(id) {
     const pagamentoRealizado = document.getElementById('pagamento-' + id).checked;
     const metodoPagamento = document.getElementById('metodoPagamento-' + id).value;
@@ -2263,7 +2267,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
         }
 
         tbody.innerHTML += `
-          <tr>
+          <tr class="${item.pagamento_realizado ? 'table-success' : ''}">
             <td class="text-nowrap">${dataHoraFormatada}</td>
             <td><span class="badge ${empresaNome === 'LS' ? 'text-bg-primary' : empresaNome === 'DS' ? 'text-bg-warning' : 'text-bg-secondary'}">${escaparHtml(empresaNome)}</span></td>
             <td>
@@ -2276,19 +2280,19 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
             <td>${linkMaps}</td>
             <td class="text-nowrap">
               <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="pagamento-${item.id}" ${item.pagamento_realizado ? 'checked' : ''}>
+                <input class="form-check-input" type="checkbox" id="pagamento-${item.id}" onchange="mostrarBotaoSalvarPagamento('${item.id}')" ${item.pagamento_realizado ? 'checked' : ''}>
                 <label class="form-check-label" for="pagamento-${item.id}">Pago</label>
               </div>
             </td>
             <td>
               <div class="d-flex gap-1">
-                <select class="form-select form-select-sm" id="metodoPagamento-${item.id}" style="min-width:110px">
+                <select class="form-select form-select-sm" id="metodoPagamento-${item.id}" onchange="mostrarBotaoSalvarPagamento('${item.id}')" style="min-width:110px">
                   <option value="">Selecione</option>
                   <option value="PIX" ${item.metodo_pagamento === 'PIX' ? 'selected' : ''}>PIX</option>
                   <option value="Dinheiro" ${item.metodo_pagamento === 'Dinheiro' ? 'selected' : ''}>Dinheiro</option>
                   <option value="Cartão" ${item.metodo_pagamento === 'Cartão' ? 'selected' : ''}>Cartão</option>
                 </select>
-                <button type="button" class="btn btn-sm btn-outline-primary" onclick="salvarPagamento('${item.id}')">Salvar</button>
+                <button type="button" id="botaoSalvarPagamento-${item.id}" class="btn btn-sm btn-outline-primary d-none" onclick="salvarPagamento('${item.id}')">Salvar</button>
               </div>
             </td>
           </tr>
