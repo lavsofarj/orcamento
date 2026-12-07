@@ -25,6 +25,9 @@ create index if not exists contas_financeiras_empresa_vencimento_idx
 
 alter table public.contas_financeiras enable row level security;
 
+grant select, insert, update, delete on public.contas_financeiras to authenticated;
+grant usage, select on sequence public.contas_financeiras_id_seq to authenticated;
+
 -- O acesso é limitado aos logins Weslley e Camilla.
 -- São considerados o início do e-mail e os campos usuais de user_metadata
 -- já utilizados pelo login do Sistema WSS.
@@ -70,7 +73,7 @@ create policy "Financeiro: alteração Weslley e Camilla"
   on public.contas_financeiras for update
   to authenticated
   using (public.usuario_pode_acessar_financeiro())
-  with check (public.usuario_pode_acessar_financeiro());
+  with check (public.usuario_pode_acessar_financeiro() and criado_por = (select auth.uid()));
 
 drop policy if exists "Financeiro: exclusão Weslley e Camilla" on public.contas_financeiras;
 create policy "Financeiro: exclusão Weslley e Camilla"
