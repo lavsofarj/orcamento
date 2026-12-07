@@ -19,7 +19,7 @@ create table if not exists public.contas_financeiras (
 -- Migração: mantém o mês das despesas antigas e elimina o vencimento.
 alter table public.contas_financeiras add column if not exists mes_referencia date;
 
-do $
+do $mig$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -29,7 +29,7 @@ begin
              set mes_referencia = date_trunc(''month'', vencimento)::date
              where mes_referencia is null';
   end if;
-end $;
+end $mig$;
 
 update public.contas_financeiras
 set mes_referencia = date_trunc('month', current_date - interval '1 month')::date
