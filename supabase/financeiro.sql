@@ -6,7 +6,7 @@ create table if not exists public.contas_financeiras (
   descricao text not null check (length(trim(descricao)) > 0),
   categoria text not null default 'Outros',
   valor numeric(12,2) not null check (valor > 0),
-  vencimento date not null,
+  mes_referencia date not null,
   pago boolean not null default false,
   data_pagamento date,
   observacoes text,
@@ -16,8 +16,34 @@ create table if not exists public.contas_financeiras (
     check ((pago = false and data_pagamento is null) or (pago = true and data_pagamento is not null))
 );
 
-create index if not exists contas_financeiras_vencimento_idx
-  on public.contas_financeiras (vencimento);
+-- Migração: mantém o mês das despesas antigas e elimina o vencimento.
+alter table public.contas_financeiras add column if not exists mes_referencia date;
+
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'contas_financeiras' and column_name = 'vencimento'
+  ) then
+    execute 'update public.contas_financeiras
+             set mes_referencia = date_trunc(''month'', vencimento)::date
+             where mes_referencia is null';
+  end if;
+end $;
+
+update public.contas_financeiras
+set mes_referencia = date_trunc('month', current_date - interval '1 month')::date
+where mes_referencia is null;
+
+alter table public.contas_financeiras
+  alter column mes_referencia set not null,
+  alter column mes_referencia set default (date_trunc('month', current_date - interval '1 month')::date);
+
+alter table public.contas_financeiras drop column if exists vencimento;
+
+drop index if exists public.contas_financeiras_vencimento_idx;
+create index if not exists contas_financeiras_mes_referencia_idx
+  on public.contas_financeiras (mes_referencia);
 
 -- Migração segura: se a versão anterior já tiver sido criada, remove a coluna de empresa.
 alter table public.contas_financeiras drop column if exists empresa;
