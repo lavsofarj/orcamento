@@ -2051,7 +2051,7 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
     tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Carregando contas...</td></tr>';
 
-    const consultaContas = supabaseClient.from('contas_financeiras').select('*').eq('mes_referencia', inicio).order('criado_em');
+    const consultaContas = supabaseClient.from('contas_financeiras').select('*').gte('mes_referencia', inicio).lt('mes_referencia', fim).order('criado_em');
     let consultaFaturamento = supabaseClient.from('agenda').select('empresa, orcamento').eq('finalizado', true).eq('cancelado', false).gte('data', inicio).lt('data', fim);
     let consultaPrevisao = supabaseClient.from('agenda').select('empresa, orcamento').eq('finalizado', false).eq('cancelado', false).gte('data', inicio).lt('data', fim);
 
