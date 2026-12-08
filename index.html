@@ -798,7 +798,7 @@
       await carregarCatalogo();
       await carregarEstoque();
 
-      textoLoading.textContent = 'Organizando imagens de serviços finalizados e cancelados...';
+      textoLoading.textContent = 'Aguarde...';
       // Faz uma limpeza dos arquivos de serviços antigos já finalizados ou cancelados.
       const { error: erroLimpezaHistorico } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
         body: { limpar_historico: true }
