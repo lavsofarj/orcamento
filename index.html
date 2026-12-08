@@ -1666,7 +1666,18 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
 
     if (error) {
       console.error(error);
+      alert('Não foi possível finalizar o serviço.');
       return;
+    }
+
+    // As imagens só são excluídas depois que o serviço foi marcado como finalizado.
+    const { error: erroExclusao } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
+      body: { id }
+    });
+
+    if (erroExclusao) {
+      console.error('Serviço finalizado, mas não foi possível excluir as imagens:', erroExclusao);
+      alert('O serviço foi finalizado, mas não foi possível excluir as imagens. Verifique se a função excluir-imagens-agenda já foi publicada no Supabase.');
     }
 
     await carregarAgenda();
