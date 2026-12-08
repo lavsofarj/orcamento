@@ -1,0 +1,4 @@
+project_id = "uafzfedbopforaqookrd"
+
+[functions.excluir-imagens-agenda]
+verify_jwt = true
