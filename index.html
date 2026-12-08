@@ -67,9 +67,35 @@
       .menu-principal::-webkit-scrollbar{
         display:none;
       }
+      #loadingSistema {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(248, 249, 250, .96);
+        padding: 24px;
+      }
+      #loadingSistema .loading-card {
+        width: 100%;
+        max-width: 340px;
+        text-align: center;
+        padding: 32px 24px;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, .10);
+      }
     </style>
 </head>
 <body class="bg-light">
+  <div id="loadingSistema" class="d-none" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" aria-hidden="true"></div>
+      <h5 class="mb-2">Preparando o sistema</h5>
+      <p id="textoLoadingSistema" class="text-secondary mb-0">Aguarde um instante...</p>
+    </div>
+  </div>
   <section id="telaLogin" class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
     <div class="card border-0 shadow-sm rounded-4 w-100" style="max-width: 420px;">
       <div class="card-body p-4 p-md-5">
@@ -761,13 +787,18 @@
     if (inicializacaoEmAndamento) return;
     inicializacaoEmAndamento = true;
 
+    const loading = document.getElementById('loadingSistema');
+    const textoLoading = document.getElementById('textoLoadingSistema');
+    loading.classList.remove('d-none');
     document.getElementById('telaLogin').classList.add('d-none');
     document.getElementById('appContent').classList.remove('d-none');
 
     try {
+      textoLoading.textContent = 'Carregando catálogo e estoque...';
       await carregarCatalogo();
       await carregarEstoque();
 
+      textoLoading.textContent = 'Organizando imagens de serviços finalizados e cancelados...';
       // Faz uma limpeza dos arquivos de serviços antigos já finalizados ou cancelados.
       const { error: erroLimpezaHistorico } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
         body: { limpar_historico: true }
@@ -777,6 +808,7 @@
         console.error('Não foi possível limpar imagens de serviços finalizados/cancelados:', erroLimpezaHistorico);
       }
 
+      textoLoading.textContent = 'Carregando agenda e informações financeiras...';
       await carregarAgenda();
 
       acessoRelatorio = await verificarAcessoRelatorio();
@@ -794,6 +826,7 @@
 
       atualizarTabelaOrcamento();
     } finally {
+      loading.classList.add('d-none');
       inicializacaoEmAndamento = false;
     }
   }
