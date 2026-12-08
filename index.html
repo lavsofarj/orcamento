@@ -767,6 +767,16 @@
     try {
       await carregarCatalogo();
       await carregarEstoque();
+
+      // Faz uma limpeza dos arquivos de serviços antigos já finalizados ou cancelados.
+      const { error: erroLimpezaHistorico } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
+        body: { limpar_historico: true }
+      });
+
+      if (erroLimpezaHistorico) {
+        console.error('Não foi possível limpar imagens de serviços finalizados/cancelados:', erroLimpezaHistorico);
+      }
+
       await carregarAgenda();
 
       acessoRelatorio = await verificarAcessoRelatorio();
@@ -1652,6 +1662,15 @@ R$ ${Number(ultimoOrcamento.total).toFixed(2)} no PIX ou dinheiro`;
     if (error) {
       console.error(error);
       return;
+    }
+
+    const { error: erroExclusao } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
+      body: { id }
+    });
+
+    if (erroExclusao) {
+      console.error('Agendamento cancelado, mas não foi possível excluir as imagens:', erroExclusao);
+      alert('O agendamento foi cancelado, mas não foi possível excluir as imagens. Verifique se a função excluir-imagens-agenda está publicada no Supabase.');
     }
 
     await carregarAgenda();
