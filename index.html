@@ -783,6 +783,30 @@
     await abrirSistema();
   }
 
+  async function limparImagensHistoricoEmSegundoPlano() {
+    const chaveUltimaLimpeza = 'ultimaLimpezaImagensAgenda';
+    const intervaloLimpeza = 7 * 24 * 60 * 60 * 1000;
+    const ultimaLimpeza = Number(localStorage.getItem(chaveUltimaLimpeza) || 0);
+
+    if (Date.now() - ultimaLimpeza < intervaloLimpeza) return;
+
+    try {
+      const { error } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
+        body: { limpar_historico: true }
+      });
+
+      if (error) {
+        console.error('Não foi possível realizar a limpeza semanal das imagens:', error);
+        return;
+      }
+
+      localStorage.setItem(chaveUltimaLimpeza, String(Date.now()));
+      console.info('Limpeza semanal das imagens concluída.');
+    } catch (error) {
+      console.error('Erro ao realizar a limpeza semanal das imagens:', error);
+    }
+  }
+
   async function abrirSistema() {
     if (inicializacaoEmAndamento) return;
     inicializacaoEmAndamento = true;
@@ -797,16 +821,6 @@
       textoLoading.textContent = 'Carregando catálogo e estoque...';
       await carregarCatalogo();
       await carregarEstoque();
-
-      textoLoading.textContent = 'Aguarde...';
-      // Faz uma limpeza dos arquivos de serviços antigos já finalizados ou cancelados.
-      const { error: erroLimpezaHistorico } = await supabaseClient.functions.invoke('excluir-imagens-agenda', {
-        body: { limpar_historico: true }
-      });
-
-      if (erroLimpezaHistorico) {
-        console.error('Não foi possível limpar imagens de serviços finalizados/cancelados:', erroLimpezaHistorico);
-      }
 
       textoLoading.textContent = 'Carregando agenda e informações financeiras...';
       await carregarAgenda();
@@ -825,6 +839,8 @@
       }
 
       atualizarTabelaOrcamento();
+      // A limpeza histórica roda no máximo uma vez por semana e não bloqueia a abertura.
+      void limparImagensHistoricoEmSegundoPlano();
     } finally {
       loading.classList.add('d-none');
       inicializacaoEmAndamento = false;
